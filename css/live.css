@@ -1,0 +1,29 @@
+/* live camera scanner + food search (standalone app) */
+.lv{display:grid;gap:12px}
+.lv-cam{position:relative;border-radius:var(--r,22px);overflow:hidden;background:#1d2620;aspect-ratio:4/3;box-shadow:var(--sh)}
+.lv-cam video{width:100%;height:100%;object-fit:cover;display:block}
+.lv-frame{position:absolute;inset:18% 10%;border-radius:18px;box-shadow:0 0 0 999px rgb(20 26 22 / .38);pointer-events:none}
+.lv-frame span{position:absolute;inset:0;border:3px solid #fff;border-radius:18px;opacity:.9}
+.lv-frame i{position:absolute;left:8%;right:8%;top:50%;height:2px;border-radius:2px;background:var(--pro,#ff8a6b);box-shadow:0 0 12px var(--pro,#ff8a6b)}
+@media(prefers-reduced-motion:no-preference){.lv-frame i{animation:lv-sweep 1.8s ease-in-out infinite alternate}}
+@keyframes lv-sweep{from{top:18%}to{top:82%}}
+.lv-cam.got .lv-frame span{border-color:var(--leaf,#5e9c6c);border-width:5px}
+.lv-cam.got .lv-frame i{display:none}
+.lv-msg{position:absolute;left:12px;right:12px;bottom:10px;margin:0;text-align:center;color:#fff;font-weight:700;font-size:14px;text-shadow:0 1px 6px #0009}
+.lv-torch{position:absolute;top:10px;right:10px;width:44px;height:44px;padding:0;border-radius:50%;background:#ffffffd9;color:#2d3a32;display:grid;place-items:center}
+.lv-torch svg{width:22px;height:22px}
+.lv-torch[aria-pressed=true]{background:var(--carb,#f2b441)}
+.lv-tip{margin:0;text-align:center}
+.lv-alt{width:100%}
+.lv-s{display:grid;gap:12px}
+.lv-sf{display:flex;gap:8px}.lv-sf input{flex:1}.lv-sf button{flex:none}
+.lv-chips button{font-size:14px}
+.lv-list{display:grid;gap:8px}
+.lv-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;text-align:start;background:var(--card,#fff);border:1px solid var(--line);border-radius:var(--r-sm,14px);padding:10px 14px;font-weight:400;width:100%}
+.lv-row .nm b{display:block;font-weight:700;overflow-wrap:anywhere}
+.lv-row .nm small{color:var(--mute);font-size:13px}
+.lv-row .kc{font-family:var(--f-head,Fredoka),sans-serif;font-size:18px;text-align:end;line-height:1.1}
+.lv-row .kc small{display:block;font-size:12px;color:var(--mute);font-family:var(--f-body,Nunito),sans-serif}
+.lv-src{grid-column:1/-1;justify-self:start;font-size:12px;font-weight:700;color:var(--leaf-deep,var(--leaf));background:var(--leaf-soft);border-radius:20px;padding:1px 10px}
+.lv-key{margin-top:12px}.lv-key summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.lv-key a{color:var(--leaf-deep,var(--leaf));font-weight:700}
