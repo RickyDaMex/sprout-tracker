@@ -1,6 +1,6 @@
 /* ---- Workouts view (agent 4) ---- */
 .wk{--wl:var(--leaf,#5e9c6c);--wls:var(--leaf-soft,#e3efe2);--wc2:var(--card2,#efeadf);--wr:var(--r,22px);--wrs:var(--r-sm,14px);--wsh:var(--sh,0 6px 18px rgb(60 70 50 / .08));padding-bottom:12px}
-.wk h2,.wk h3,.wk .w-tn,.wk b,.wk .w-en,.wk .w-n{font-family:Fredoka,Nunito,system-ui,sans-serif}
+.wk h2,.wk h3,.wk b,.wk .w-en,.wk .w-n{font-family:Fredoka,Nunito,system-ui,sans-serif}
 .wk h2{font-weight:600}
 .w-ic{width:22px;height:22px;flex:none;display:block}
 .wk button{-webkit-tap-highlight-color:transparent}
@@ -12,15 +12,6 @@
 .w-hero .note{margin:0;line-height:1.4}
 .w-doodle{width:84px;height:56px;flex:none;color:var(--ink)}
 
-/* split templates */
-.w-tpls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.w-tpl{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;row-gap:0;align-items:center;text-align:start;padding:14px;min-height:76px;border-radius:var(--wr);background:var(--card);border:1px solid var(--line);box-shadow:var(--wsh);transition:transform .15s,border-color .15s}
-.w-tpl:hover{border-color:color-mix(in srgb,var(--c) 55%,var(--line))}
-.w-tpl .w-tic{grid-row:1/3}
-.w-tn{font-size:18px;font-weight:600;line-height:1.2}
-.w-ts{font-size:12.5px;color:var(--mute);font-weight:600;line-height:1.3}
-.w-ts i{font-style:normal;font-weight:600;opacity:.8;font-size:12px}
-.w-tpl.blank{background:transparent;border-style:dashed;box-shadow:none}
 .w-tic{display:grid;place-items:center;width:44px;height:44px;border-radius:15px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--card))}
 .w-tic.sm{width:38px;height:38px;border-radius:13px}
 .w-tic.sm .w-ic{width:20px;height:20px}
@@ -145,17 +136,12 @@ button.w-pill{border:0;font-weight:600;min-height:36px;margin-left:auto;backgrou
 .w-sum .note{margin:14px 0 0}
 .w-sumok{width:100%;margin-top:16px;min-height:52px;border-radius:999px}
 
-@media (min-width:720px){
-  .w-tpls{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
 @media (prefers-reduced-motion:reduce){
   .wk *,.w-rest,.w-sum *{animation:none!important;transition:none!important}
   .wk button:active{transform:none}
 }
 
 /* plan targets, swaps, flags */
-.w-tpl.now{border:2px solid var(--c)}
-.w-tpl.blank{grid-column:1/-1;min-height:60px}
 .w-plan{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:14px;color:var(--mute)}
 .w-plan b{color:var(--ink);font-weight:600;font-size:16px}
 .w-swap{min-height:44px;padding:6px 12px;font-size:13px}

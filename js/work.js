@@ -38,7 +38,7 @@ document.querySelector('#v-work').innerHTML=`<div class="wrap wk">
 <div id="wactive"></div>
 <div id="wstart">
 <div class="w-hero">${WORK_DOODLE}<div><h2 id="w-h"></h2><p class="note" id="w-hs"></p></div></div>
-<div class="w-tpls" id="tpls"></div>
+<div id="tpls"></div>
 </div>
 <div class="w-sec"><h2>Logged <span id="w-dl"></span></h2></div>
 <div id="wdone"></div>
@@ -116,19 +116,19 @@ const work_dropTxt=f=>f.v.map(x=>`${work_fmtW(x.w)} lb × ${x.r} reps`).join(', 
 
 /* ---- render ---- */
 function renderWork(){
-  const names=TPL.map(t=>t.name).concat('Blank'),plan=work_planFor(cur),isToday=cur===keyOf(new Date());
+  const plan=work_planFor(cur),isToday=cur===keyOf(new Date());
   const did=plan&&(day(cur).workouts||[]).some(w=>w.name===plan.name),nx=TPL.find(t=>t.dow>parseKey(cur).getDay())||TPL[0];
   const dn=t=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][t.dow];
   $('#w-h').textContent=plan?(did?`${plan.name} is done`:`${isToday?'Today':dn(plan)}: ${plan.name}`):'Rest day';
   $('#w-hs').textContent=plan&&!did?'Weights are filled in from last time, and go up when you earned it.':`Next up: ${nx.name} on ${dn(nx)}.`;
-  $('#tpls').innerHTML=names.map((n,i)=>{const t=TPL[i];const ld=t&&work_lastDone(t.name);
-    return `<button class="w-tpl${t?'':' blank'}${t&&t===plan&&!did?' now':''}" data-tpl="${t?i:-1}" style="--c:${WORK_COL[work_kind(n)]}"><span class="w-tic">${work_ic(WORK_IC[work_kind(n)])}</span><span class="w-tn">${t?esc(t.name):'Blank'}</span><span class="w-ts">${t?`${dn(t)} · ${t.ex.length} lifts<br><i>${ld?(work_ago(ld)==='today'?'done today':'last '+work_ago(ld)):'not tried yet'}</i>`:'Build your own'}</span></button>`}).join('');
+  if(!active)sheet_render();
   $('#wstart').classList.toggle('hid',!!active);
   const wa=$('#wactive');
   if(!active){wa.innerHTML='';wa.dataset.id='';}else if(!wa.querySelector('#wf')||wa.dataset.id!==active.id)drawActive();
   const today=keyOf(new Date());
   $('#w-dl').textContent=cur===today?'today':'on '+parseKey(cur).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
   const ws=day(cur).workouts||[];
+  document.querySelector('.wk').classList.toggle('logged',!active&&ws.length>0);
   $('#wdone').innerHTML=ws.length?ws.map(w=>{const ex=w.ex||[];const col=WORK_COL[work_kind(w.name)]||'var(--leaf,#5e9c6c)';const ic=WORK_IC[work_kind(w.name)]||WORK_IC.Push;
     const tm=w.at?new Date(w.at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'';
     return `<article class="w-log" style="--c:${col}"><header><span class="w-tic sm">${work_ic(ic)}</span><div class="w-lh"><h3>${esc(w.name)}</h3><small>${tm?esc(tm)+' · ':''}${ex.length} exercise${ex.length===1?'':'s'}</small></div>
@@ -142,7 +142,7 @@ function renderWork(){
 function work_hint(e){
   const l=lastFor(e.name);
   const x=work_spec(e.name),alt=x&&x.or?(work_key(x.n)===work_key(e.name)?x.or:x.n):'';
-  const plan=x?`<div class="w-plan"><span><b>${x.s} × ${work_range(x)}</b>${x.per?' '+x.per:''}${work_has(DB_LIFTS,e.name)?', weight per dumbbell':''}</span>${alt?`<button class="w-swap" data-swap="${esc(alt)}">${work_ic(WORK_IC.swap)}${esc(alt)}</button>`:''}</div>`:'';
+  const plan=x?`<div class="w-plan"><img class="w-pic" src="${sheet_img(e.name)}" alt=""><span class="w-pt"><span><b>${x.s} × ${work_range(x)}</b>${x.per?' '+x.per:''}</span><small>${SHEET_MUS[work_key(e.name)]}${work_has(DB_LIFTS,e.name)?'. Weight per dumbbell':''}</small></span>${alt?`<button class="w-swap" data-swap="${esc(alt)}">${work_ic(WORK_IC.swap)}${esc(alt)}</button>`:''}</div>`:'';
   const f=work_drops().find(d=>work_key(d.name)===work_key(e.name));
   const flag=f?`<div class="w-flag">${work_ic(WORK_IC.flag)}<span>Down two weeks in a row: ${esc(work_dropTxt(f))}</span></div>`:'';
   if(!l)return `${plan}<div class="w-last first">${work_ic(WORK_IC.leaf)}<span>First time. Leave 1–2 reps in the tank.</span></div>`;
@@ -205,7 +205,7 @@ $('#w-rest').addEventListener('click',e=>{const b=e.target.closest('[data-rest]'
 
 /* ---- start a workout ---- */
 $('#tpls').addEventListener('click',e=>{const b=e.target.closest('[data-tpl]');if(!b)return;const t=TPL[+b.dataset.tpl];
-  active={id:uid(),name:t?t.name:'Workout',date:cur,started:Date.now(),restDur:90,ex:(t?t.ex:[]).map(x=>work_newEx(work_pick(x)))};saveActive();renderWork();scrollTo(0,0)});
+  sheet_sel=null;active={id:uid(),name:t?t.name:'Workout',date:cur,started:Date.now(),restDur:90,ex:(t?t.ex:[]).map(x=>work_newEx(work_pick(x)))};saveActive();renderWork();scrollTo(0,0)});
 
 /* ---- logged list ---- */
 $('#wdone').addEventListener('click',e=>{const b=e.target.closest('[data-wdel]');if(!b)return;
