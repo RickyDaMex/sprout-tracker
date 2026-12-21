@@ -6,14 +6,44 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const keyOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const parseKey=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const MEALS=['Breakfast','Lunch','Dinner','Snacks'];
-const DEFAULT_T={cal:2600,p:180,c:280,f:75};
+/* the current plan: daily targets, and a protein floor that no suggestion or adjustment goes under */
+const PLAN_V=1,P_FLOOR=215;
+const DEFAULT_T={cal:2350,p:215,c:215,f:70,stepLo:7000,stepHi:9000,water:100,bottle:24};
+/* 4-day upper/lower split. dow: weekday it is planned for; sets x lo-hi reps; or: an accepted swap */
 const TPL=[
- {name:'Push',ex:['Bench press','Overhead press','Incline dumbbell press','Lateral raise','Triceps pushdown']},
- {name:'Pull',ex:['Deadlift','Pull-up','Barbell row','Face pull','Biceps curl']},
- {name:'Legs',ex:['Back squat','Romanian deadlift','Leg press','Leg curl','Calf raise']},
- {name:'Upper',ex:['Bench press','Barbell row','Overhead press','Lat pulldown','Biceps curl','Triceps pushdown']},
- {name:'Lower',ex:['Back squat','Romanian deadlift','Bulgarian split squat','Leg curl','Calf raise']},
+ {name:'Upper A',dow:1,ex:[
+  {n:'Bench press',s:4,lo:5,hi:7},
+  {n:'Barbell row',or:'Chest-supported row',s:4,lo:6,hi:8},
+  {n:'Overhead press',s:3,lo:8,hi:10},
+  {n:'Lat pulldown',s:3,lo:8,hi:10},
+  {n:'Lateral raise',s:3,lo:12,hi:15},
+  {n:'Dumbbell curl',s:3,lo:10,hi:12}]},
+ {name:'Lower A',dow:2,ex:[
+  {n:'Squat',s:4,lo:5,hi:7},
+  {n:'Romanian deadlift',s:3,lo:8,hi:10},
+  {n:'Leg press',s:3,lo:10,hi:12},
+  {n:'Leg curl',s:3,lo:10,hi:12},
+  {n:'Calf raise',s:3,lo:10,hi:15},
+  {n:'Hanging leg raise',s:3,lo:10,hi:15}]},
+ {name:'Upper B',dow:4,ex:[
+  {n:'Incline dumbbell press',s:3,lo:8,hi:10},
+  {n:'Pull-ups',or:'Wide-grip pulldown',s:3,lo:8,hi:10},
+  {n:'Machine shoulder press',or:'Dumbbell shoulder press',s:3,lo:10,hi:12},
+  {n:'Cable row',s:3,lo:10,hi:12},
+  {n:'Lateral raise',s:3,lo:12,hi:15},
+  {n:'Incline curl',s:3,lo:10,hi:12},
+  {n:'Triceps pushdown',s:3,lo:10,hi:12}]},
+ {name:'Lower B',dow:5,ex:[
+  {n:'Deadlift',or:'Trap bar deadlift',s:3,lo:5,hi:5},
+  {n:'Bulgarian split squat',s:3,lo:8,hi:10,per:'per leg'},
+  {n:'Leg extension',s:3,lo:12,hi:15},
+  {n:'Leg curl',s:3,lo:10,hi:12},
+  {n:'Calf raise',s:3,lo:10,hi:15},
+  {n:'Cable crunch',s:3,lo:10,hi:15}]},
 ];
+/* logged per dumbbell, so these go up 2.5 lb at a time instead of 5 */
+const DB_LIFTS=['Lateral raise','Dumbbell curl','Incline dumbbell press','Dumbbell shoulder press','Incline curl','Bulgarian split squat'];
+const BW_LIFTS=['Pull-ups','Hanging leg raise'];
 
 /* ---- state ---- */
 

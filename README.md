@@ -1,9 +1,13 @@
 # Sprout: macros and lifts
 
-A phone app (installable web app) for tracking calories, protein, carbs, fat and workouts, built for gaining muscle while staying lean.
+A phone app (installable web app) for tracking calories, protein, carbs, fat and workouts, plus water, steps and morning weight, built for a high-protein cut.
 
 - Live barcode scanning with the phone camera (native BarcodeDetector where available, bundled ZXing otherwise)
 - Food data from [Open Food Facts](https://world.openfoodfacts.org) (barcodes and branded foods) and [USDA FoodData Central](https://fdc.nal.usda.gov) (basics and brands)
+- Daily summary: calories, protein, water, steps, today's workout and morning weight with its 7-day average
+- 4-day upper/lower split with rep ranges, automatic weight increases and a flag on lifts that drop two weeks in a row
+- 2-week calorie check based on weekly average weight
+- Water log by ounces or by bottle, with an editable goal
 - Workout logger with last-session targets, rest timer and personal bests
 - Progress: weight trend, weekly averages, calorie and protein chart, streaks
 - Works offline once installed; data stays on the device, with backup and restore

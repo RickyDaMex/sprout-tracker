@@ -14,6 +14,8 @@ document.querySelector('#v-prog').innerHTML=`<div class="wrap pg">
 <p class="pg-tip" id="wtnote"></p>
 </div>
 
+<div class="pg-card" id="pg-plan" hidden></div>
+
 <div class="pg-h pg-sec"><h2>Last 7 days</h2></div>
 <div class="pg-tiles" id="wkstat"></div>
 
@@ -26,16 +28,17 @@ document.querySelector('#v-prog').innerHTML=`<div class="wrap pg">
 
 <div class="pg-card">
 <div class="pg-h"><h2>Top lifts</h2><span class="pg-sub">best weight</span></div>
+<div id="pg-drops"></div>
 <div id="pg-lifts"></div>
 </div>
 </div>`;
 
 /* ---- helpers ---- */
-const prog_LIFTS=['Bench press','Back squat','Deadlift','Overhead press','Barbell row','Pull-up','Romanian deadlift','Incline dumbbell press'];
+const prog_LIFTS=['Bench press','Squat','Deadlift','Overhead press','Barbell row','Romanian deadlift'];
 const prog_md=k=>parseKey(k).toLocaleDateString(undefined,{month:'short',day:'numeric'});
 const prog_wd=k=>parseKey(k).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
 const prog_back=n=>{const a=[];for(let i=n-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);a.push(keyOf(d))}return a};
-const prog_logged=k=>{const d=S.days[k];return !!d&&((d.food||[]).length>0||(d.workouts||[]).length>0||!!d.weight)};
+const prog_logged=k=>{const d=S.days[k];return !!d&&((d.food||[]).length>0||(d.workouts||[]).length>0||!!d.weight||(d.water||[]).length>0||+d.steps>0)};
 const prog_fmt=n=>r0(n).toLocaleString();
 let prog_wsel=null,prog_csel=null;
 
@@ -111,6 +114,12 @@ ${wts.map(x=>`<circle cx="${X(x.t).toFixed(1)}" cy="${Y(x.w).toFixed(1)}" r="3" 
     const bx=svg.getBoundingClientRect(),px=(e.clientX-bx.left)*W/bx.width;let best=wts[0];
     for(const x of wts)if(Math.abs(X(x.t)-px)<Math.abs(X(best.t)-px))best=x;
     if(best.k!==prog_wsel){prog_wsel=best.k;prog_renderWeight()}};
+  /* on a cut, go by the change between weekly averages */
+  if(+S.profile?.goal<0){const c=dy_check(),r=c?c.wk:null;note.hidden=false;
+    if(r===null){rateEl.hidden=true;note.className='pg-tip';note.innerHTML='<b>Keep weighing in.</b> With 3 or more weigh-ins this week and last, you will see how fast you are losing.';return}
+    const on=r>=1&&r<=1.5;rateEl.hidden=false;rateEl.className='pg-chip pg-'+(on?'ok':r>2||r<.5?'hi':'mid');rateEl.textContent=`${r>0?'−':'+'}${Math.abs(r).toFixed(1)} lb/wk`;
+    note.className='pg-tip pg-'+(on?'ok':'mid');
+    note.innerHTML=(on?'<b>Right on pace.</b>':r<0?'<b>Up this week.</b>':r<1?'<b>A bit slower than planned.</b>':'<b>A bit faster than planned.</b>')+' Your weekly average is what counts, and your target is 1 to 1.5 lb a week. Calories only change at the 2-week check.';return}
   /* weekly rate: least squares over the last 28 days of weigh-ins */
   const rec=all.filter(x=>x.t>=lastT-27*864e5);
   const days=rec.length?(rec[rec.length-1].t-rec[0].t)/864e5:0;
@@ -132,12 +141,15 @@ function prog_renderWeek(){
   const t=T(),l7=prog_back(7),fed=l7.filter(k=>(day(k).food||[]).length);
   const avg=f=>fed.length?fed.reduce((a,k)=>a+totals(k)[f],0)/fed.length:0;
   const wk=l7.reduce((a,k)=>a+(day(k).workouts||[]).length,0);
-  const p=avg('p'),c=avg('cal');
+  const p=avg('p'),c=avg('cal'),end=keyOf(new Date()),wa=dy_waterAvg(end)||0,sa=dy_stepsAvg(end)||0,wv=dy_avg(end);
   const bar=(v,goal,col)=>`<div class="pg-meter" role="presentation"><i style="width:${Math.min(100,goal?v/goal*100:0)}%;background:${col}"></i></div>`;
   const dots=l7.map(k=>`<i class="${(day(k).workouts||[]).length?'on':''}" title="${prog_wd(k)}"></i>`).join('');
   $('#wkstat').innerHTML=`<div class="pg-tile"><p class="pg-tl">Protein</p><p class="pg-tv">${prog_fmt(p)}<small>g</small></p><p class="pg-ts">daily avg<br>goal ${t.p} g</p>${bar(p,t.p,'var(--pro)')}</div>
 <div class="pg-tile"><p class="pg-tl">Calories</p><p class="pg-tv">${prog_fmt(c)}</p><p class="pg-ts">daily avg<br>goal ${prog_fmt(t.cal)}</p>${bar(c,t.cal,'var(--carb)')}</div>
 <div class="pg-tile"><p class="pg-tl">Workouts</p><p class="pg-tv">${wk}</p><p class="pg-ts">sessions<br>this week</p><div class="pg-wdots" aria-hidden="true">${dots}</div></div>
+<div class="pg-tile"><p class="pg-tl">Water</p><p class="pg-tv">${prog_fmt(wa)}<small>oz</small></p><p class="pg-ts">daily avg<br>goal ${t.water} oz</p>${bar(wa,t.water,'var(--water)')}</div>
+<div class="pg-tile"><p class="pg-tl">Steps</p><p class="pg-tv">${prog_fmt(sa)}</p><p class="pg-ts">daily avg<br>goal ${dy_k(t.stepLo)}–${dy_k(t.stepHi)}</p>${bar(sa,t.stepLo,'var(--leaf)')}</div>
+<div class="pg-tile"><p class="pg-tl">Weight</p><p class="pg-tv">${wv?r1(wv.a)+'<small>lb</small>':'–'}</p><p class="pg-ts">7-day avg<br>${wv?`${wv.n} weigh-in${wv.n>1?'s':''}`:'no weigh-ins'}</p></div>
 ${fed.length?'':'<p class="pg-tnote">Averages use days with food logged. None yet this week.</p>'}`;
 }
 
@@ -167,9 +179,10 @@ function prog_renderCal(){
 
 /* ---- top lifts ---- */
 function prog_renderLifts(){
+  $('#pg-drops').innerHTML=work_drops().map(f=>`<div class="w-flag">${work_ic(WORK_IC.flag)}<span><b>${esc(f.name)}</b> is down two weeks in a row: ${esc(work_dropTxt(f))}</span></div>`).join('');
   const best={};
   for(const k of Object.keys(S.days).sort())for(const w of (S.days[k].workouts||[]))for(const e of (w.ex||[])){
-    const n=(e.name||'').trim(),key=n.toLowerCase();if(!n)continue;
+    const n=(e.name||'').trim(),key=work_key(n);if(!n)continue;
     for(const s of (e.sets||[])){const wt=+s.w||0,r=+s.r||0;if(!r)continue;const b=best[key];
       if(!b||wt>b.w||(wt===b.w&&r>b.r))best[key]={name:n,w:wt,r,k}}}
   const main=prog_LIFTS.map(n=>best[n.toLowerCase()]).filter(Boolean);
@@ -180,7 +193,7 @@ function prog_renderLifts(){
   $('#pg-lifts').innerHTML=`<ul class="pg-lifts">${list.map(b=>`<li><span class="pg-ln">${esc(b.name)}<small>${prog_md(b.k)}${parseKey(b.k).getTime()>=recent?' <em>new</em>':''}</small></span><span class="pg-lw">${b.w?r1(b.w)+'<small>lb × '+b.r+'</small>':'<small>body weight × </small>'+b.r}</span></li>`).join('')}</ul>`;
 }
 
-function renderProg(){prog_renderStreak();prog_renderWeight();prog_renderWeek();prog_renderCal();prog_renderLifts()}
+function renderProg(){prog_renderStreak();prog_renderWeight();dy_renderPlan();prog_renderWeek();prog_renderCal();prog_renderLifts()}
 
 $('#pg-wtform').addEventListener('submit',e=>{e.preventDefault();const v=+$('#wtin').value;
   if(!(v>0)){toast('Type your weight first');return}

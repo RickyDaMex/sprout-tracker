@@ -9,6 +9,8 @@ const WORK_IC={
   Upper:'<path d="M8.5 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4.5-3c-.8 1.4-2 2-3.5 2S9.3 5.4 8.5 4z"/>',
   Lower:'<path d="M6 4h12l1.2 15.5h-5.4L12 11l-1.8 8.5H4.8z"/><path d="M6 7h12"/>',
   Blank:'<path d="M12 6v12M6 12h12"/>',
+  flag:'<path d="M6 21V4M6 5h11l-2.5 3.5L17 12H6"/>',
+  swap:'<path d="M17 3l3 3-3 3M20 6H5M7 21l-3-3 3-3M4 18h15"/>',
   x:'<path d="M6 6l12 12M18 6 6 18"/>',
   check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/>',
@@ -18,6 +20,8 @@ const WORK_IC={
   leaf:'<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>'
 };
 const WORK_COL={Push:'var(--pro,#ff8a6b)',Pull:'var(--leaf,#5e9c6c)',Legs:'var(--carb,#f2b441)',Upper:'var(--fat,#a68ad6)',Lower:'#5fb3a3',Blank:'var(--mute,#77837a)'};
+/* Upper A / Upper B share the Upper look, Lower A / Lower B the Lower one */
+const work_kind=n=>/^(Upper|Lower) [AB]$/.test(n)?n.slice(0,-2):n;
 /* cute header doodle: dumbbell with a sprout */
 const WORK_DOODLE=`<svg class="w-doodle" viewBox="0 0 96 64" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
 <path d="M48 30c0-9 3-15 10-18" stroke="var(--leaf,#5e9c6c)" stroke-width="3"/>
@@ -33,7 +37,7 @@ const WORK_DOODLE=`<svg class="w-doodle" viewBox="0 0 96 64" aria-hidden="true" 
 document.querySelector('#v-work').innerHTML=`<div class="wrap wk">
 <div id="wactive"></div>
 <div id="wstart">
-<div class="w-hero">${WORK_DOODLE}<div><h2>Time to lift</h2><p class="note">Pick a split. Weights come pre-filled from last time so you know what to beat.</p></div></div>
+<div class="w-hero">${WORK_DOODLE}<div><h2 id="w-h"></h2><p class="note" id="w-hs"></p></div></div>
 <div class="w-tpls" id="tpls"></div>
 </div>
 <div class="w-sec"><h2>Logged <span id="w-dl"></span></h2></div>
@@ -50,11 +54,20 @@ const work_REST=[60,90,120,180,0];
 /* ---- history helpers ---- */
 const work_num=v=>{const n=+v;return Number.isFinite(n)?n:0};
 const work_fmtW=w=>{const n=work_num(w);return String(Math.round(n*10)/10)};
+/* names from the old routine that mean the same lift, so their history carries over */
+const WORK_ALIAS={'back squat':'squat','pull-up':'pull-ups','pull up':'pull-ups','pull ups':'pull-ups'};
+const work_key=n=>{const k=String(n||'').trim().toLowerCase();return WORK_ALIAS[k]||k};
+const work_has=(list,n)=>list.some(x=>work_key(x)===work_key(n));
+const work_planFor=k=>TPL.find(t=>t.dow===parseKey(k).getDay())||null;
+/* the plan's sets and rep range for a lift, or null for one that isn't in the plan */
+function work_spec(name){const k=work_key(name);if(!k)return null;for(const t of TPL)for(const x of t.ex)if(work_key(x.n)===k||(x.or&&work_key(x.or)===k))return x;return null}
+const work_inc=n=>work_has(DB_LIFTS,n)?2.5:5;
+const work_range=x=>x.lo===x.hi?String(x.lo):`${x.lo}–${x.hi}`;
 const work_date=k=>parseKey(k).toLocaleDateString(undefined,{month:'short',day:'numeric'});
 function lastFor(name){
-  const nm=String(name||'').trim().toLowerCase();if(!nm)return null;
+  const nm=work_key(name);if(!nm)return null;
   const ks=Object.keys(S.days).sort().reverse();
-  for(const k of ks){const ws=(S.days[k].workouts||[]).slice().reverse();for(const w of ws){if(active&&w.id===active.id)continue;const ex=(w.ex||[]).find(e=>String(e.name||'').trim().toLowerCase()===nm);if(ex&&ex.sets.some(s=>+s.r>0))return {k,sets:ex.sets.filter(s=>+s.r>0)}}}
+  for(const k of ks){const ws=(S.days[k].workouts||[]).slice().reverse();for(const w of ws){if(active&&w.id===active.id)continue;const ex=(w.ex||[]).find(e=>work_key(e.name)===nm);if(ex&&ex.sets.some(s=>+s.r>0))return {k,sets:ex.sets.filter(s=>+s.r>0)}}}
   return null;
 }
 /* best set = heaviest, then most reps */
@@ -63,8 +76,8 @@ const work_beats=(s,b)=>!!b&&work_num(s.r)>0&&(work_num(s.w)>work_num(b.w)||(wor
 function lastTxt(name){const l=lastFor(name);if(!l)return 'First time logging this';const b=work_best(l.sets);return `Last (${work_date(l.k)}): ${l.sets.map(s=>`${s.r}×${s.w||0}`).join(', ')} · beat ${b.w||0} lb × ${(+b.r||0)+1}`}
 /* all-time record for an exercise, excluding one workout id */
 function work_record(name,skip){
-  const nm=String(name||'').trim().toLowerCase();let rec=null;
-  for(const k in S.days)for(const w of (S.days[k].workouts||[])){if(w.id===skip)continue;for(const e of (w.ex||[])){if(String(e.name||'').trim().toLowerCase()!==nm)continue;
+  const nm=work_key(name);let rec=null;
+  for(const k in S.days)for(const w of (S.days[k].workouts||[])){if(w.id===skip)continue;for(const e of (w.ex||[])){if(work_key(e.name)!==nm)continue;
     for(const s of e.sets){if(!(+s.r>0))continue;const W=work_num(s.w),R=work_num(s.r);if(!rec||W>rec.w)rec={w:W,r:R};else if(W===rec.w&&R>rec.r)rec.r=R}}}
   return rec;
 }
@@ -73,20 +86,50 @@ const work_nsets=ex=>(ex||[]).reduce((a,e)=>a+(e.sets||[]).filter(s=>+s.r>0).len
 const work_clock=sec=>{sec=Math.max(0,Math.floor(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 function work_lastDone(name){const ks=Object.keys(S.days).sort().reverse();for(const k of ks)if((S.days[k].workouts||[]).some(w=>w.name===name))return k;return null}
 function work_ago(k){const d=Math.round((parseKey(keyOf(new Date()))-parseKey(k))/864e5);return d<=0?'today':d===1?'yesterday':d<7?d+' days ago':work_date(k)}
-function work_newEx(n){const l=lastFor(n);return {name:n,sets:(l?l.sets:[{},{},{}]).map(s=>({r:'',w:s.w||''}))}}
+/* every planned set at the top of the range last time: go up in weight, restart at the bottom */
+function work_up(name){const x=work_spec(name),l=x&&lastFor(name);return !!l&&l.sets.length>=x.s&&l.sets.every(s=>+s.r>=x.hi)}
+function work_newEx(n){
+  const x=work_spec(n),l=lastFor(n),up=work_up(n)?work_inc(n):0;
+  const rows=x?Array.from({length:x.s},(_,j)=>l?l.sets[Math.min(j,l.sets.length-1)]:{}):l?l.sets:[{},{},{}];
+  return {name:n,sets:rows.map(s=>({r:'',w:up?work_num(s.w)+up:s.w||(l&&work_has(BW_LIFTS,n)?0:'')}))};
+}
+/* for "A or B" lifts, start with whichever was done last */
+function work_pick(x){if(!x.or)return x.n;const a=lastFor(x.n),b=lastFor(x.or);return b&&(!a||b.k>a.k)?x.or:x.n}
+
+/* ---- lifts that slipped two weeks in a row ----
+   Each week counts its best session of the lift: top weight first, then total reps. */
+const work_week=k=>{const d=parseKey(k);d.setDate(d.getDate()-(d.getDay()+6)%7);return keyOf(d)};
+function work_drops(){
+  const by={};
+  for(const k of Object.keys(S.days).sort())for(const w of (S.days[k].workouts||[]))for(const e of (w.ex||[])){
+    const sets=(e.sets||[]).filter(s=>+s.r>0),key=work_key(e.name);if(!key||!sets.length)continue;
+    const v={k,w:Math.max(...sets.map(s=>work_num(s.w))),r:sets.reduce((a,s)=>a+ +s.r,0)};
+    const L=by[key]||(by[key]={name:e.name,wk:{}}),wk=work_week(k),o=L.wk[wk];L.name=e.name;
+    if(!o||v.w>o.w||(v.w===o.w&&v.r>o.r))L.wk[wk]=v;
+  }
+  const less=(b,a)=>b.w<a.w||(b.w===a.w&&b.r<a.r);
+  const d=new Date();d.setDate(d.getDate()-7);const recent=work_week(keyOf(d));
+  return Object.values(by).map(L=>{const ks=Object.keys(L.wk).sort().slice(-3);const v=ks.map(k=>L.wk[k]);
+    return ks.length===3&&ks[2]>=recent&&less(v[1],v[0])&&less(v[2],v[1])?{name:L.name,v}:null}).filter(Boolean);
+}
+const work_dropTxt=f=>f.v.map(x=>`${work_fmtW(x.w)} lb × ${x.r} reps`).join(', then ');
 
 /* ---- render ---- */
 function renderWork(){
-  const names=TPL.map(t=>t.name).concat('Blank');
+  const names=TPL.map(t=>t.name).concat('Blank'),plan=work_planFor(cur),isToday=cur===keyOf(new Date());
+  const did=plan&&(day(cur).workouts||[]).some(w=>w.name===plan.name),nx=TPL.find(t=>t.dow>parseKey(cur).getDay())||TPL[0];
+  const dn=t=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][t.dow];
+  $('#w-h').textContent=plan?(did?`${plan.name} is done`:`${isToday?'Today':dn(plan)}: ${plan.name}`):'Rest day';
+  $('#w-hs').textContent=plan&&!did?'Weights are filled in from last time, and go up when you earned it.':`Next up: ${nx.name} on ${dn(nx)}.`;
   $('#tpls').innerHTML=names.map((n,i)=>{const t=TPL[i];const ld=t&&work_lastDone(t.name);
-    return `<button class="w-tpl${t?'':' blank'}" data-tpl="${t?i:-1}" style="--c:${WORK_COL[n]}"><span class="w-tic">${work_ic(WORK_IC[n])}</span><span class="w-tn">${t?esc(t.name):'Blank'}</span><span class="w-ts">${t?`${t.ex.length} exercises<br><i>${ld?(work_ago(ld)==='today'?'done today':'last '+work_ago(ld)):'not tried yet'}</i>`:'Build your own'}</span></button>`}).join('');
+    return `<button class="w-tpl${t?'':' blank'}${t&&t===plan&&!did?' now':''}" data-tpl="${t?i:-1}" style="--c:${WORK_COL[work_kind(n)]}"><span class="w-tic">${work_ic(WORK_IC[work_kind(n)])}</span><span class="w-tn">${t?esc(t.name):'Blank'}</span><span class="w-ts">${t?`${dn(t)} · ${t.ex.length} lifts<br><i>${ld?(work_ago(ld)==='today'?'done today':'last '+work_ago(ld)):'not tried yet'}</i>`:'Build your own'}</span></button>`}).join('');
   $('#wstart').classList.toggle('hid',!!active);
   const wa=$('#wactive');
   if(!active){wa.innerHTML='';wa.dataset.id='';}else if(!wa.querySelector('#wf')||wa.dataset.id!==active.id)drawActive();
   const today=keyOf(new Date());
   $('#w-dl').textContent=cur===today?'today':'on '+parseKey(cur).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
   const ws=day(cur).workouts||[];
-  $('#wdone').innerHTML=ws.length?ws.map(w=>{const ex=w.ex||[];const col=WORK_COL[w.name]||'var(--leaf,#5e9c6c)';const ic=WORK_IC[w.name]||WORK_IC.Push;
+  $('#wdone').innerHTML=ws.length?ws.map(w=>{const ex=w.ex||[];const col=WORK_COL[work_kind(w.name)]||'var(--leaf,#5e9c6c)';const ic=WORK_IC[work_kind(w.name)]||WORK_IC.Push;
     const tm=w.at?new Date(w.at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'';
     return `<article class="w-log" style="--c:${col}"><header><span class="w-tic sm">${work_ic(ic)}</span><div class="w-lh"><h3>${esc(w.name)}</h3><small>${tm?esc(tm)+' · ':''}${ex.length} exercise${ex.length===1?'':'s'}</small></div>
 <button class="w-iconbtn" data-wdel="${esc(w.id)}" aria-label="Delete workout">${work_ic(WORK_IC.trash)}</button></header>
@@ -98,12 +141,17 @@ function renderWork(){
 
 function work_hint(e){
   const l=lastFor(e.name);
-  if(!l)return `<div class="w-last first">${work_ic(WORK_IC.leaf)}<span>First time. Today sets the bar!</span></div>`;
-  const b=work_best(l.sets);const tgt=work_num(b.w)>0?`${work_fmtW(b.w)} lb × ${work_num(b.r)+1}`:`${work_num(b.r)+1} reps`;
-  return `<div class="w-last"><span class="w-lt">Last · ${esc(work_date(l.k))}: ${l.sets.map(s=>`${esc(s.r)}×${esc(work_fmtW(s.w))}`).join(', ')}</span><span class="w-beat">Beat ${esc(tgt)}</span></div>`;
+  const x=work_spec(e.name),alt=x&&x.or?(work_key(x.n)===work_key(e.name)?x.or:x.n):'';
+  const plan=x?`<div class="w-plan"><span><b>${x.s} × ${work_range(x)}</b>${x.per?' '+x.per:''}${work_has(DB_LIFTS,e.name)?', weight per dumbbell':''}</span>${alt?`<button class="w-swap" data-swap="${esc(alt)}">${work_ic(WORK_IC.swap)}${esc(alt)}</button>`:''}</div>`:'';
+  const f=work_drops().find(d=>work_key(d.name)===work_key(e.name));
+  const flag=f?`<div class="w-flag">${work_ic(WORK_IC.flag)}<span>Down two weeks in a row: ${esc(work_dropTxt(f))}</span></div>`:'';
+  if(!l)return `${plan}<div class="w-last first">${work_ic(WORK_IC.leaf)}<span>First time. Leave 1–2 reps in the tank.</span></div>`;
+  const b=work_best(l.sets),up=work_up(e.name);
+  const tgt=up?`${work_fmtW(work_num(b.w)+work_inc(e.name))} lb × ${x.lo}`:work_num(b.w)>0?`${work_fmtW(b.w)} lb × ${work_num(b.r)+1}`:`${work_num(b.r)+1} reps`;
+  return `${plan}${flag}<div class="w-last"><span class="w-lt">Last · ${esc(work_date(l.k))}: ${l.sets.map(s=>`${esc(s.r)}×${esc(work_fmtW(s.w))}`).join(', ')}</span><span class="w-beat">${up?'Go up to':'Beat'} ${esc(tgt)}</span></div>`;
 }
 function work_setRow(e,i,j,l,b){
-  const s=e.sets[j];const ph=(l&&l.sets[j]&&l.sets[j].r)||(j&&e.sets[j-1].r)||'';
+  const s=e.sets[j];const ph=l&&work_up(e.name)?work_spec(e.name).lo:(l&&l.sets[j]&&l.sets[j].r)||(j&&e.sets[j-1].r)||'';
   const beat=work_beats(s,b);
   return `<div class="w-set${s.d?' done':''}${beat?' beat':''}" data-s="${j}"><span class="w-n">${j+1}</span>
 <label class="w-f"><input type="number" inputmode="numeric" min="0" data-s="${j}" data-k="r" value="${esc(s.r)}" placeholder="${esc(ph)}" aria-label="Set ${j+1} reps"><small>reps</small></label>
@@ -119,16 +167,16 @@ ${work_hint(e)}
 }
 function drawActive(){
   const wa=$('#wactive');wa.dataset.id=active.id;
-  const col=WORK_COL[active.name]||'var(--leaf,#5e9c6c)';
+  const col=WORK_COL[work_kind(active.name)]||'var(--leaf,#5e9c6c)';
   const rd=active.restDur==null?90:active.restDur;
   const other=active.date&&active.date!==keyOf(new Date())?`<p class="note w-other">Logging for ${esc(parseKey(active.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</p>`:'';
   wa.innerHTML=`<div class="w-act" style="--c:${col}">
 <div class="w-top"><input id="w-n" value="${esc(active.name)}" aria-label="Workout name">
 <div class="w-meta"><span class="w-pill">${work_ic(WORK_IC.clock)}<b id="w-el">0:00</b></span><span class="w-pill"><b id="w-prog">0/0</b>&nbsp;sets</span>
-<button class="w-pill w-restset" id="w-rd" aria-label="Rest timer length">Rest ${rd?work_clock(rd):'off'}</button></div>${other}</div>
+<button class="w-pill w-restset" id="w-rd" aria-label="Rest timer length">Rest ${rd?work_clock(rd):'off'}</button></div><p class="note w-other">Stop every set 1–2 reps short of failure.</p>${other}</div>
 <div id="wf">${active.ex.map(work_exCard).join('')||'<div class="w-empty">'+work_ic(WORK_IC.leaf)+'<p>Add your first exercise below.</p></div>'}</div>
 <div class="w-addx"><input id="w-newx" placeholder="Add an exercise" aria-label="New exercise name" list="exlist" enterkeyhint="done"><button id="w-addx" class="pri" aria-label="Add exercise">${work_ic(WORK_IC.plus)}</button></div>
-<datalist id="exlist">${[...new Set(TPL.flatMap(t=>t.ex).concat(Object.values(S.days).flatMap(d=>(d.workouts||[]).flatMap(w=>(w.ex||[]).map(e=>e.name)))))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+<datalist id="exlist">${[...new Set(TPL.flatMap(t=>t.ex.flatMap(x=>x.or?[x.n,x.or]:[x.n])).concat(Object.values(S.days).flatMap(d=>(d.workouts||[]).flatMap(w=>(w.ex||[]).map(e=>e.name)))))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
 <div class="w-end"><button id="w-cancel" class="ghost">Discard</button><button id="w-fin" class="pri">Finish workout</button></div></div>`;
   work_tick();
 }
@@ -157,7 +205,7 @@ $('#w-rest').addEventListener('click',e=>{const b=e.target.closest('[data-rest]'
 
 /* ---- start a workout ---- */
 $('#tpls').addEventListener('click',e=>{const b=e.target.closest('[data-tpl]');if(!b)return;const t=TPL[+b.dataset.tpl];
-  active={id:uid(),name:t?t.name:'Workout',date:cur,started:Date.now(),restDur:90,ex:(t?t.ex:[]).map(work_newEx)};saveActive();renderWork();scrollTo(0,0)});
+  active={id:uid(),name:t?t.name:'Workout',date:cur,started:Date.now(),restDur:90,ex:(t?t.ex:[]).map(x=>work_newEx(work_pick(x)))};saveActive();renderWork();scrollTo(0,0)});
 
 /* ---- logged list ---- */
 $('#wdone').addEventListener('click',e=>{const b=e.target.closest('[data-wdel]');if(!b)return;
@@ -182,6 +230,10 @@ $('#wactive').addEventListener('input',e=>{if(!active)return;const t=e.target;
 $('#wactive').addEventListener('change',e=>{if(!active)return;const t=e.target;if(t.dataset.k==='name'&&t.closest('.w-ex'))drawActive()});
 $('#wactive').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='w-newx'){e.preventDefault();$('#w-addx').click()}});
 
+/* every set needs a weight as well as reps; 0 is fine, and body-weight lifts can leave it blank */
+const work_hasW=(i,j)=>String(active.ex[i].sets[j].w??'')!==''||work_has(BW_LIFTS,active.ex[i].name);
+function work_askW(i,j){toast('Add the weight too (0 for body weight)');$(`#wf .w-ex[data-i="${i}"] .w-set[data-s="${j}"] input[data-k="w"]`)?.focus()}
+
 /* ---- active logger: taps ---- */
 $('#wactive').addEventListener('click',e=>{if(!active)return;const t=e.target.closest('button');if(!t)return;
   const ex=t.closest('.w-ex');const i=ex?+ex.dataset.i:-1;
@@ -189,9 +241,11 @@ $('#wactive').addEventListener('click',e=>{if(!active)return;const t=e.target.cl
     if(s.d){s.d=false;saveActive();work_refreshRow(i,j);return work_tick()}
     if(!(+s.r>0)){const inp=ex.querySelector(`.w-set[data-s="${j}"] input[data-k="r"]`);const ph=+(inp&&inp.placeholder);
       if(ph>0){s.r=String(ph);inp.value=s.r}else{toast('Type your reps first');inp&&inp.focus();return}}
+    if(!work_hasW(i,j))return work_askW(i,j);
     s.d=true;const rd=active.restDur==null?90:active.restDur;if(rd)active.rest={end:Date.now()+rd*1000,dur:rd};
     saveActive();work_refreshRow(i,j);return work_tick()}
-  if(t.dataset.adds!=null){const ss=active.ex[i].sets;const p=ss[ss.length-1]||{};ss.push({r:'',w:p.w||''})}
+  if(t.dataset.swap!=null){const o=active.ex[i],n=work_newEx(t.dataset.swap);if(o.sets.some(s=>s.r!==''))o.name=n.name;else active.ex[i]=n}
+  else if(t.dataset.adds!=null){const ss=active.ex[i].sets;const p=ss[ss.length-1]||{};ss.push({r:'',w:p.w||''})}
   else if(t.dataset.rms!=null){active.ex[i].sets.pop()}
   else if(t.dataset.rmx!=null){if(t.dataset.c!=='1'){t.dataset.c='1';t.classList.add('confirm');t.innerHTML='Remove?';return}active.ex.splice(i,1)}
   else if(t.id==='w-rd'){const rd=active.restDur==null?90:active.restDur;active.restDur=work_REST[(work_REST.indexOf(rd)+1)%work_REST.length];if(!active.restDur)active.rest=null;t.textContent='Rest '+(active.restDur?work_clock(active.restDur):'off');saveActive();return work_tick()}
@@ -206,6 +260,7 @@ $('#wactive').addEventListener('click',e=>{if(!active)return;const t=e.target.cl
 
 /* ---- finish + summary ---- */
 function work_finish(){
+  for(let i=0;i<active.ex.length;i++)for(let j=0;j<active.ex[i].sets.length;j++)if(+active.ex[i].sets[j].r>0&&!work_hasW(i,j))return work_askW(i,j);
   const w={id:active.id,name:active.name||'Workout',at:Date.now(),ex:active.ex.map(e=>({name:e.name.trim()||'Exercise',sets:e.sets.filter(s=>s.r!==''&&+s.r>0).map(s=>({r:+s.r,w:+s.w||0}))})).filter(e=>e.sets.length)};
   if(!w.ex.length){toast('Log reps for at least one set first');return}
   /* personal bests vs everything logged before */
@@ -216,11 +271,14 @@ function work_finish(){
   const dur=(Date.now()-(active.started||Date.now()))/1000;
   const k=active.date||cur;const d=day(k);d.workouts=(d.workouts||[]).concat(w);S.days[k]=d;saveDay(k);
   active=null;saveActive();cur=k;render();
+  const ups=w.ex.filter(e=>work_up(e.name)),downs=work_drops().filter(f=>w.ex.some(e=>work_key(e.name)===work_key(f.name)));
   const ns=work_nsets(w.ex),vol=r0(work_vol(w.ex));
   sheet('Workout saved',`<div class="w-sum">${WORK_DOODLE}
 <p class="w-sumh">${pbs.length?'New personal best'+(pbs.length>1?'s':'')+'! You grew today.':'Nice work, '+esc(w.name)+' done!'}</p>
 <div class="w-stats"><div><b>${work_clock(dur)}</b><small>time</small></div><div><b>${ns}</b><small>sets</small></div><div><b>${vol.toLocaleString()}</b><small>lb volume</small></div></div>
 ${pbs.length?`<ul class="w-pbs">${pbs.map(p=>`<li>${work_ic(WORK_IC.leaf)}<div><b>${esc(p.n)}</b><span>${esc(p.t)} <small>(${esc(p.was)})</small></span></div></li>`).join('')}</ul>`:'<p class="note">No new records this time. Showing up is how the records come.</p>'}
+${ups.length?`<div class="w-next"><b>Go up next time</b>${ups.map(e=>`<span>${esc(e.name)}: ${work_fmtW(work_best(e.sets).w+work_inc(e.name))} lb × ${work_spec(e.name).lo}</span>`).join('')}</div>`:''}
+${downs.map(f=>`<div class="w-flag">${work_ic(WORK_IC.flag)}<span><b>${esc(f.name)}</b> is down two weeks in a row: ${esc(work_dropTxt(f))}</span></div>`).join('')}
 <button class="pri w-sumok" id="w-sumok">Done</button></div>`);
   const ok=$('#w-sumok');ok&&ok.addEventListener('click',close);
 }

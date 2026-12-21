@@ -152,3 +152,15 @@ button.w-pill{border:0;font-weight:600;min-height:36px;margin-left:auto;backgrou
   .wk *,.w-rest,.w-sum *{animation:none!important;transition:none!important}
   .wk button:active{transform:none}
 }
+
+/* plan targets, swaps, flags */
+.w-tpl.now{border:2px solid var(--c)}
+.w-tpl.blank{grid-column:1/-1;min-height:60px}
+.w-plan{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:14px;color:var(--mute)}
+.w-plan b{color:var(--ink);font-weight:600;font-size:16px}
+.w-swap{min-height:44px;padding:6px 12px;font-size:13px}
+.w-swap .w-ic{width:16px;height:16px;color:var(--wl)}
+.w-flag{display:flex;gap:8px;align-items:flex-start;margin:8px 0;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.4;text-align:start;background:color-mix(in srgb,var(--warn,#e0604f) 12%,var(--card))}
+.w-flag .w-ic{width:18px;height:18px;color:var(--warn,#e0604f)}
+.w-next{display:grid;gap:3px;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--leaf-soft);text-align:start;font-size:14px}
+.w-last.first{flex-wrap:nowrap}
