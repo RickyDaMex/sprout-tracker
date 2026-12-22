@@ -37,6 +37,7 @@ document.querySelector('#v-today').innerHTML=`
 </div>
 <div class="fd-call" id="callout" role="status">Loading…</div>
 </section>
+<div id="dy"></div>
 <div class="fd-actions">
 <button id="a-scan"><span class="ib">${food_ic.scan}</span>Scan</button>
 <button id="a-label"><span class="ib">${food_ic.label}</span>Label</button>
@@ -93,6 +94,7 @@ function renderToday(){
     else{const r=food_recent(m);
       body=`<div class="fd-mempty"><div class="er">${food_plate}<p>${food_msg[m]}</p></div>${r?`<button class="fd-rep" data-rep="${m}">${food_ic.repeat}<span>Same as ${esc(r.lab)} <small>· ${r.its.length} item${r.its.length>1?'s':''}, ${r0(food_sum(r.its).cal)} kcal</small></span></button>`:''}</div>`}
     return `<article class="fd-meal m-${m.toLowerCase()}"><header class="mh"><span class="mi" aria-hidden="true">${food_ic[m]}</span><div class="mt"><h3>${m}</h3><span>${its.length?`${r0(s.cal).toLocaleString()} kcal · <b>${r0(s.p)} g</b> protein`:'0 kcal'}</span></div><button class="fd-add" data-add="${m}" aria-label="Add to ${m}">${food_ic.plus}</button></header>${body}</article>`}).join('');
+  dy_render();
   $('#storenote').innerHTML=mode==='db'?`${food_ic.sprout}<span>Saved to your Claude account, so it's there on any device.</span>`:mode==='local'?`${food_ic.sprout}<span>Saved on this phone. Back it up from Targets now and then.</span>`:'';
 }
 $('#meals').addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(a)return addMenu(a.dataset.add);

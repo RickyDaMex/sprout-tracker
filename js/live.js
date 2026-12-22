@@ -186,9 +186,9 @@ function live_bindData(){
         if(!d||typeof d!=='object'||(!d.days&&!d.foods&&!d.profile))throw 0;
         let nd=0;Object.entries(d.days||{}).forEach(([k,v])=>{if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v){const cur0=S.days[k];
             if(!cur0){S.days[k]=v;nd++}else{const ids=new Set((cur0.food||[]).map(x=>x.id));const wid=new Set((cur0.workouts||[]).map(x=>x.id));
-              cur0.food=(cur0.food||[]).concat((v.food||[]).filter(x=>!ids.has(x.id)));cur0.workouts=(cur0.workouts||[]).concat((v.workouts||[]).filter(x=>!wid.has(x.id)));if(v.weight&&!cur0.weight)cur0.weight=v.weight;nd++}}});
+              cur0.food=(cur0.food||[]).concat((v.food||[]).filter(x=>!ids.has(x.id)));cur0.workouts=(cur0.workouts||[]).concat((v.workouts||[]).filter(x=>!wid.has(x.id)));const wt=new Set((cur0.water||[]).map(x=>x.id));cur0.water=(cur0.water||[]).concat((v.water||[]).filter(x=>!wt.has(x.id)));['weight','steps'].forEach(f=>{if(v[f]&&!cur0[f])cur0[f]=v[f]});nd++}}});
         Object.entries(d.foods||{}).forEach(([k,v])=>{if(v&&!S.foods[k])S.foods[k]=v});
-        if(d.profile&&!S.profile)S.profile=d.profile;
+        if(d.profile&&(!S.profile||S.profile.auto)){S.profile=d.profile;set_applyPlan()}
         mirror();render();toast(`Restored ${nd} day${nd===1?'':'s'}`);
       }catch(e){toast("That file isn't a Sprout backup")}})}
   /* paste from the old in-Claude version ("Copy all my data") also works via a text file; offer paste too */

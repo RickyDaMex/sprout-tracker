@@ -1,4 +1,4 @@
-/* ==== Targets view, first-run onboarding, capabilities wiring (set module) ==== */
+/* ==== Targets view, plan, capabilities wiring (set module) ==== */
 
 /* ---- little doodles (inline SVG, stroke = currentColor) ---- */
 const set_SVG={
@@ -19,7 +19,7 @@ const set_GOALS=[
 ];
 const set_ACTS=[['1.2','Mostly sitting'],['1.375','Lifting 2–3 days a week'],['1.55','Lifting 4–5 days a week'],['1.725','Lifting 6+ days or active job']];
 
-/* ---- shared form pieces (px = id prefix, 's' in the view, 'ob' in onboarding) ---- */
+/* ---- form pieces (px = id prefix) ---- */
 function set_statsHTML(px){
   return `<div class="set-f">
 <span class="set-lab" id="${px}-sexl">Sex</span>
@@ -66,7 +66,7 @@ function set_calc(s){
   const ht=((+s.ft||0)*12+(+s.inch||0))*2.54,lb=+s.wt,age=+s.age,act=+s.act||1.55,goal=+s.goal||0;
   if(!age||!lb||ht<90)return null;
   const kg=lb/2.2046,bmr=10*kg+6.25*ht-5*age+(s.sex==='f'?-161:5),maint=bmr*act;
-  const cal=Math.round((maint+goal)/10)*10,p=Math.round(lb*(goal<0?1.1:1)),f=Math.round(lb*.3),c=Math.max(50,Math.round((cal-p*4-f*9)/4));
+  const cal=Math.round((maint+goal)/10)*10,p=Math.max(P_FLOOR,Math.round(lb*(goal<0?1.1:1))),f=Math.round(lb*.3),c=Math.max(50,Math.round((cal-p*4-f*9)/4));
   return {cal,p,c,f,maint:Math.round(maint/10)*10,goal,lb};
 }
 function set_splitHTML(t){
@@ -90,6 +90,10 @@ ${set_statsHTML('s')}
 <section class="set-card" aria-labelledby="set-h2">
 <h3 class="set-ch" id="set-h2"><span>${set_SVG.leaf}</span>Your goal</h3>
 ${set_goalHTML('s')}
+<div class="set-g2 set-hab" role="group" aria-label="Goal weight range">
+<div class="set-f"><label for="s-glo">Goal weight, from</label><div class="set-unit"><input id="s-glo" type="number" inputmode="decimal" min="60" max="600"><span>lb</span></div></div>
+<div class="set-f"><label for="s-ghi">to</label><div class="set-unit"><input id="s-ghi" type="number" inputmode="decimal" min="60" max="600"><span>lb</span></div></div>
+</div>
 </section>
 
 <section class="set-card" aria-labelledby="set-h3">
@@ -100,6 +104,12 @@ ${set_goalHTML('s')}
 <div class="set-m set-mp"><label for="t-p"><i></i>Protein</label><div class="set-unit"><input id="t-p" type="number" inputmode="numeric" min="0"><span>g</span></div><small id="set-kp"></small></div>
 <div class="set-m set-mc"><label for="t-c"><i></i>Carbs</label><div class="set-unit"><input id="t-c" type="number" inputmode="numeric" min="0"><span>g</span></div><small id="set-kc"></small></div>
 <div class="set-m set-mf"><label for="t-f"><i></i>Fat</label><div class="set-unit"><input id="t-f" type="number" inputmode="numeric" min="0"><span>g</span></div><small id="set-kf"></small></div>
+</div>
+<div class="set-g2 set-hab">
+<div class="set-f"><label for="t-water">Water a day</label><div class="set-unit"><input id="t-water" type="number" inputmode="decimal" min="1"><span>oz</span></div></div>
+<div class="set-f"><label for="t-bottle">1 bottle holds</label><div class="set-unit"><input id="t-bottle" type="number" inputmode="decimal" min="1"><span>oz</span></div></div>
+<div class="set-f"><label for="t-stepLo">Steps a day, from</label><input id="t-stepLo" type="number" inputmode="numeric" min="1" step="500"></div>
+<div class="set-f"><label for="t-stepHi">to</label><input id="t-stepHi" type="number" inputmode="numeric" min="1" step="500"></div>
 </div>
 <p class="set-note" id="tnote" aria-live="polite"></p>
 <div class="set-btns"><button type="button" class="ghost hid" id="set-reset">Use suggested</button><button type="button" class="pri" id="tsave">Save targets</button></div>
@@ -127,13 +137,14 @@ let set_sugg=null;
 
 function set_tv(){return {cal:+set_el('t-cal').value||0,p:+set_el('t-p').value||0,c:+set_el('t-c').value||0,f:+set_el('t-f').value||0}}
 function set_tput(t){set_el('t-cal').value=t.cal;set_el('t-p').value=t.p;set_el('t-c').value=t.c;set_el('t-f').value=t.f}
+const set_HAB=['water','bottle','stepLo','stepHi'];
 function set_paint(){
   const t=set_tv();set_el('set-split').innerHTML=set_splitHTML(t);
   set_el('set-kp').textContent=r0(t.p*4)+' kcal';set_el('set-kc').textContent=r0(t.c*4)+' kcal';set_el('set-kf').textContent=r0(t.f*9)+' kcal';
   const s=set_sugg,n=set_el('tnote');
   if(!s)n.textContent=S.profile?.t?'These are your saved targets. Add your stats above and we can suggest new ones.':'Starter numbers for now. Add your age, height and weight above and we\'ll work out yours.';
   else{const g=s.goal>0?` plus ${s.goal} for slow, lean gains`:s.goal<0?` minus ${-s.goal} to lose fat gently`:', so your weight holds steady';
-    n.textContent=`Your maintenance is about ${s.maint} kcal${g}. Protein is ${s.goal<0?'1.1':'1'} g per lb of body weight.`+(set_custom?' You\'ve typed your own numbers.':'');}
+    n.textContent=`Your maintenance is about ${s.maint} kcal${g}. The suggested protein is ${s.goal<0?'1.1':'1'} g per lb of body weight, and never under ${P_FLOOR} g.`+(set_custom?' You\'ve typed your own numbers.':'');}
   set_el('set-reset').classList.toggle('hid',!(set_custom&&s));
   set_el('tsave').textContent=set_dirty||!S.profile?'Save targets':'Saved';
 }
@@ -147,12 +158,13 @@ function renderSet(){
   if(dn)dn.textContent=mode==='db'?'Your log is saved privately to your Claude account and syncs between your phone and computer.':'Your log is saved on this phone, and works offline. Download a backup now and then, and use Restore to move it to a new phone.';
   if(set_dirty){set_paint();return}
   const p=S.profile||{},t=T();
-  set_fill('s',p);set_tput(t);
+  set_fill('s',p);set_tput(t);set_HAB.forEach(k=>set_el('t-'+k).value=t[k]);set_el('s-glo').value=p.gLo||'';set_el('s-ghi').value=p.gHi||'';
   set_sugg=set_calc(set_read('s'));
-  set_custom=!!(set_sugg&&S.profile?.t&&['cal','p','c','f'].some(k=>+t[k]!==+set_sugg[k]));
+  set_custom=!!(S.profile?.t&&(!set_sugg||['cal','p','c','f'].some(k=>+t[k]!==+set_sugg[k])));
   set_paint();
 }
 function set_touch(){set_dirty=true}
+[...set_HAB.map(k=>'t-'+k),'s-glo','s-ghi'].forEach(id=>set_el(id).addEventListener('input',()=>{set_touch();set_paint()}));
 ['s-age','s-wt','s-ft','s-in','s-act'].forEach(id=>set_el(id).addEventListener('input',()=>{set_touch();set_live()}));
 set_el('s-act').addEventListener('change',()=>{set_touch();set_live()});
 set_bindRadio('s-sex',()=>{set_touch();set_live()});
@@ -162,75 +174,25 @@ set_el('t-cal').addEventListener('input',()=>{set_touch();set_custom=true;const 
 set_el('set-reset').addEventListener('click',()=>{set_custom=false;set_touch();set_live()});
 set_el('tsave').addEventListener('click',()=>{
   const s=set_read('s'),t=set_tv();
-  S.profile={sex:s.sex,age:s.age,ft:s.ft,inch:s.inch,wt:s.wt,act:s.act,goal:s.goal,
-    t:{cal:t.cal||DEFAULT_T.cal,p:t.p||DEFAULT_T.p,c:t.c||DEFAULT_T.c,f:t.f||DEFAULT_T.f}};
+  if(t.p<P_FLOOR){set_el('t-p').focus();toast(`Protein stays at ${P_FLOOR} g or more`);return}
+  const hab={};set_HAB.forEach(k=>{hab[k]=+set_el('t-'+k).value>0?+set_el('t-'+k).value:T()[k]});
+  if(hab.stepHi<hab.stepLo)[hab.stepLo,hab.stepHi]=[hab.stepHi,hab.stepLo];
+  let gLo=+set_el('s-glo').value||null,gHi=+set_el('s-ghi').value||null;if(gLo&&gHi&&gHi<gLo)[gLo,gHi]=[gHi,gLo];
+  const old=Object.assign({},S.profile);delete old.auto;
+  S.profile=Object.assign(old,{sex:s.sex,age:s.age,ft:s.ft,inch:s.inch,wt:s.wt,act:s.act,goal:s.goal,gLo,gHi,
+    t:Object.assign({cal:t.cal||DEFAULT_T.cal,p:t.p,c:t.c||DEFAULT_T.c,f:t.f||DEFAULT_T.f},hab)});
   set_dirty=false;saveProfile();toast('Targets saved');go('today');
 });
 set_el('copyall').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S,null,1));toast('Copied all your data')}catch(e){toast('Copy was blocked here')}});
 
-/* ---- first-run onboarding ---- */
-
-const set_OBK='mlt-v1-onb';
-let set_obOn=false,set_obData=null,set_obTried=false;
-function set_obSeen(){try{return !!localStorage.getItem(set_OBK)}catch(e){return false}}
-function set_obMark(v){try{localStorage.setItem(set_OBK,v)}catch(e){}}
-/* called once we know whether a saved profile exists (db answered, or there is no db) */
-function set_maybeOnboard(){
-  if(set_obTried||S.profile||set_obSeen())return;
-  /* headless test runs (screenshot helper) skip it unless the URL has #onb */
-  if(navigator.webdriver&&!/onb/.test(location.hash))return;
-  set_obTried=true;
-  setTimeout(()=>{if(S.profile||set_obSeen()||set_el('sheet')?.classList.contains('on')){set_obTried=false;return}
-    set_obData={sex:'m',age:null,ft:null,inch:null,wt:null,act:'1.55',goal:'250'};set_obOn=true;set_obStep(1)},500);
+/* ---- the plan ----
+   Moves a profile saved before this plan onto it, once. Stats and logs stay as they are.
+   auto marks a profile the app made by itself, so a restored backup may replace it. */
+function set_applyPlan(){
+  if(S.profile?.plan>=PLAN_V)return false;
+  S.profile=Object.assign({sex:'m',act:'1.55'},S.profile||{auto:true},{goal:'-400',plan:PLAN_V,start:keyOf(new Date()),t:Object.assign({},DEFAULT_T)});
+  saveProfile();return true;
 }
-function set_dots(n){return `<div class="set-dots" aria-label="Step ${n} of 3">${[1,2,3].map(i=>`<i${i===n?' class="on"':i<n?' class="done"':''}></i>`).join('')}</div>`}
-function set_obStep(n){
-  const d=set_obData,skip='<button type="button" class="set-skip" id="ob-skip">Skip for now</button>';
-  if(n===1){
-    sheet('Welcome to Sprout',`<div class="set-ob">${set_dots(1)}
-<div class="set-obhero">${set_SVG.sprout}</div>
-<p class="set-oblead">A little garden journal for your gains. Two quick steps and we'll work out your daily calories and protein.</p>
-<p class="set-obq">What are you growing toward?</p>
-${set_goalHTML('ob')}
-<div class="set-obnav">${skip}<button type="button" class="pri" id="ob-next">Next</button></div></div>`);
-    set_pick('ob-goal',d.goal);set_bindRadio('ob-goal',()=>{d.goal=set_radio('ob-goal')});
-    set_el('ob-next').addEventListener('click',()=>{d.goal=set_radio('ob-goal')||'250';set_obStep(2)});
-  }else if(n===2){
-    sheet('A bit about you',`<div class="set-ob">${set_dots(2)}
-<p class="set-oblead">This is only used to estimate how much energy your body burns.</p>
-${set_statsHTML('ob')}
-<p class="set-err" id="ob-err" aria-live="polite"></p>
-<div class="set-obnav"><button type="button" class="ghost" id="ob-back">Back</button><button type="button" class="pri" id="ob-next">Next</button></div>
-${skip}</div>`);
-    set_fill('ob',d);
-    set_bindRadio('ob-sex');
-    set_el('sh-b').querySelectorAll('input').forEach(i=>i.addEventListener('input',()=>{const e=set_el('ob-err');if(e)e.textContent=''}));
-    const keep=()=>{const g=d.goal;Object.assign(d,set_read('ob'),{goal:g})};
-    set_el('ob-back').addEventListener('click',()=>{keep();set_obStep(1)});
-    set_el('ob-next').addEventListener('click',()=>{keep();
-      if(!set_calc(d)){set_el('ob-err').textContent='Pop in your age, height and weight so we can do the maths.';
-        const miss=['age','ft','wt'].find(k=>!set_el('ob-'+k).value);if(miss)set_el('ob-'+miss).focus();return}
-      set_obStep(3)});
-  }else{
-    const r=set_calc(d),gl=set_GOALS.find(g=>g.v===String(d.goal))||set_GOALS[0];
-    sheet('Your daily targets',`<div class="set-ob">${set_dots(3)}
-<p class="set-oblead">For a <b>${esc(gl.name.toLowerCase())}</b>, here's your starting point. You can tweak any number later in Targets.</p>
-<div class="set-obcal"><b>${r.cal.toLocaleString()}</b><span>kcal a day</span></div>
-<div class="set-obm"><div class="set-mp"><i></i><b>${r.p} g</b><small>Protein</small></div><div class="set-mc"><i></i><b>${r.c} g</b><small>Carbs</small></div><div class="set-mf"><i></i><b>${r.f} g</b><small>Fat</small></div></div>
-${set_splitHTML(r)}
-<p class="set-obwhy"><span>${set_SVG.leaf}</span>Protein is set high on purpose: it's what your muscles are rebuilt from after lifting.</p>
-<div class="set-obnav"><button type="button" class="ghost" id="ob-back">Back</button><button type="button" class="pri" id="ob-done">Start tracking</button></div></div>`);
-    set_el('ob-back').addEventListener('click',()=>set_obStep(2));
-    set_el('ob-done').addEventListener('click',()=>{
-      S.profile={sex:d.sex,age:d.age,ft:d.ft,inch:d.inch,wt:d.wt,act:d.act,goal:String(d.goal),t:{cal:r.cal,p:r.p,c:r.c,f:r.f}};
-      saveProfile();set_obMark('done');set_obOn=false;set_dirty=false;close();toast('All set. Happy growing!');render();
-    });
-  }
-  set_el('ob-skip')?.addEventListener('click',()=>{set_obMark('skip');set_obOn=false;close();toast('No problem. Set your targets any time.')});
-}
-/* closing the sheet any other way (X, tap outside, Escape) also counts as "skip for now" */
-new MutationObserver(()=>{if(set_obOn&&!set_el('sheet').classList.contains('on')){set_obOn=false;if(!S.profile)set_obMark('skip')}})
-  .observe(set_el('sheet'),{attributes:true,attributeFilter:['class']});
 
 /* ---- capabilities ---- */
 
@@ -242,20 +204,19 @@ function applyCaps(){
 }
 render();
 (async()=>{
-  if(!window.claude?.use){applyCaps();set_maybeOnboard();return}
+  if(!window.claude?.use){set_applyPlan();applyCaps();return}
   claude.use('sample').then(async s=>{sample=s;try{canImg=!!(s&&(await s.limits()).images)}catch(e){canImg=false}applyCaps()}).catch(()=>{sample=null;applyCaps()});
   try{
     const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
     const id=u?await u.id():null;
-    if(!d||!id){mode='local';render();set_maybeOnboard();return}
+    if(!d||!id){mode='local';set_applyPlan();render();return}
     db=d;me=id;
     const pref=db.doc(base()+'/profile');
     let gotAll=false;const timer=setTimeout(()=>{if(!gotAll)toast('Still connecting to your saved log…')},10000);
-    pref.onSnapshot(s=>{if(s.exists)S.profile=Object.assign({},s.data());else if(!s.metadata.fromCache&&S.profile&&!q[base()+'/profile'])put(base()+'/profile',S.profile);mirror();render();
-      if(!s.metadata.fromCache&&!S.profile)set_maybeOnboard()},e=>{set_maybeOnboard()});
+    pref.onSnapshot(s=>{if(s.exists)S.profile=Object.assign({},s.data());else if(!s.metadata.fromCache&&S.profile&&!q[base()+'/profile'])put(base()+'/profile',S.profile);if(!s.metadata.fromCache)set_applyPlan();mirror();render()},e=>{});
     pref.collection('days').orderBy('date','desc').limit(400).onSnapshot(s=>{
       const next={};s.docs.forEach(x=>{next[x.id]=JSON.parse(JSON.stringify(x.data()))});
-      const local=k=>!next[k]&&(S.days[k]?.food?.length||S.days[k]?.workouts?.length||S.days[k]?.weight);
+      const local=k=>!next[k]&&(S.days[k]?.food?.length||S.days[k]?.workouts?.length||S.days[k]?.weight||S.days[k]?.water?.length||S.days[k]?.steps);
       if(!s.metadata.fromCache){gotAll=true;clearTimeout(timer);mode='db';
         /* move up any days only saved on this device before sync was on */
         Object.keys(S.days).forEach(k=>{if(local(k)){next[k]=S.days[k];put(base()+'/profile/days/'+k,S.days[k])}})}
@@ -264,5 +225,5 @@ render();
     pref.collection('foods').onSnapshot(s=>{const next={};s.docs.forEach(x=>{next[x.id]=JSON.parse(JSON.stringify(x.data()))});
       Object.keys(S.foods).forEach(k=>{if(!next[k]){next[k]=S.foods[k];if(!s.metadata.fromCache)put(base()+'/profile/foods/'+k,S.foods[k])}});
       S.foods=next;mirror()},e=>{});
-  }catch(e){mode='local';render();set_maybeOnboard()}
+  }catch(e){mode='local';render()}
 })();

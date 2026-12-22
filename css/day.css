@@ -1,0 +1,55 @@
+/* ---- Daily summary: water, steps, workout, weight (day.js) ---- */
+:root{--water:light-dark(#3f8fb5,#74bcdd);--water-soft:light-dark(#e0f0f7,#1f343e)}
+#dy{display:grid;gap:10px;margin-top:10px}
+.dy-water{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:12px 14px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.dy-wt{background:none;padding:0;border-radius:var(--r-sm);justify-content:flex-start;gap:10px;text-align:start}
+.dy-wt .ib{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--water-soft);color:var(--water)}
+.dy-wt svg{width:22px;height:22px}
+.dy-wt .tx{display:grid;gap:1px}
+.dy-wt .v{font-size:14px;color:var(--mute);white-space:nowrap}
+.dy-wt b{font:600 20px/1.1 var(--f-head);color:var(--ink)}
+.dy-wt small{font-size:13px;color:var(--mute);font-weight:600}
+.dy-tr{grid-column:1/-1;grid-row:2;height:10px;border-radius:99px;background:var(--card2);overflow:hidden}
+.dy-tr i{display:block;height:100%;border-radius:99px;background:var(--water)}
+.dy-q{display:flex;gap:6px}
+.dy-q button{padding:8px 11px;font-size:13px;background:var(--water-soft);color:var(--ink);white-space:nowrap}
+.dy-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dy-tile{display:grid;justify-content:start;justify-items:start;align-content:start;gap:3px;text-align:start;padding:11px 12px;border-radius:18px;background:var(--card);box-shadow:var(--sh)}
+.dy-tile .h{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--mute)}
+.dy-tile .h svg{width:17px;height:17px;color:var(--leaf)}
+.dy-tile b{font:600 19px/1.2 var(--f-head)}
+.dy-tile b i{font:700 12px var(--f-body);color:var(--mute)}
+.dy-tile small{font-size:12px;line-height:1.25;color:var(--mute);font-weight:600}
+.dy-tile.on small{color:var(--leaf-deep)}
+.dy-due{width:100%;justify-content:space-between;text-align:start;background:var(--carb-soft);border-radius:var(--r-sm);font-size:14.5px}
+.dy-due span{color:var(--leaf-deep);white-space:nowrap}
+@media(max-width:430px){.dy-water{grid-template-columns:minmax(0,1fr)}.dy-tr{grid-row:auto}.dy-q button{flex:1}}
+
+/* sheets */
+.dy-sh{display:grid;gap:12px}
+.dy-sh h3{margin-top:6px}
+.dy-sh form{display:block}
+.dy-sh .note{margin-top:6px}
+.dy-in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.dy-in button{min-width:84px}
+.dy-big{font-size:16px;color:var(--mute);text-align:center}
+.dy-big b{font:600 40px/1 var(--f-head);color:var(--water)}
+#dw-top .note{text-align:center;margin:2px 0 0}
+.dy-log{list-style:none;margin:0;padding:0}
+.dy-log li{display:flex;align-items:center;gap:10px;border-top:1px dashed var(--line);min-height:44px}
+.dy-log li:first-child{border-top:0}
+.dy-log li>span{flex:1}
+.dy-log small{color:var(--mute);font-size:13px}
+.dy-log button{width:44px;padding:0;background:none;color:var(--mute)}
+.dy-log button svg{width:18px;height:18px}
+.dy-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.dy-wk small{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.dy-wk span{display:flex;align-items:flex-end;height:84px;margin:4px 0;border-radius:8px;background:var(--card2);overflow:hidden}
+.dy-wk i{display:block;width:100%;background:var(--water);opacity:.55}
+.dy-wk .hit i{opacity:1}
+
+/* cutting plan card on Progress */
+.dy-adj{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.dy-adj button{flex:1 1 auto}
+.pg-card>.note+.note,.pg-tip+.note,.dy-adj+.note{margin-top:12px}
+@media(prefers-reduced-motion:no-preference){.dy-tr i{transition:width .5s ease}}

@@ -21,7 +21,7 @@
 .set-unit{position:relative}
 .set-unit input{padding-right:40px;width:100%}
 .set-unit span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:14px;font-weight:700;pointer-events:none}
-.set-v input,.set-v select,.set-ob input,.set-ob select{background:var(--card2,var(--bg));border-color:transparent;border-radius:var(--r-sm,14px)}
+.set-v input,.set-v select{background:var(--card2,var(--bg));border-color:transparent;border-radius:var(--r-sm,14px)}
 
 /* segmented sex picker */
 .set-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--card2,var(--bg));border-radius:999px}
@@ -56,7 +56,7 @@
 .set-macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .set-m{background:var(--card2,var(--bg));border-radius:18px;padding:10px 10px 8px;display:grid;gap:4px;text-align:center}
 .set-m label{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:800;color:var(--mute);margin:0}
-.set-m label i,.set-obm i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.set-m label i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .set-mp i{background:var(--pro,#ff8a6b)}.set-mc i{background:var(--carb,#f2b441)}.set-mf i{background:var(--fat,#a68ad6)}
 .set-m input{background:var(--card);text-align:center;font:600 22px/1 Fredoka,Nunito,sans-serif;padding:8px 24px 8px 6px}
 .set-m .set-unit span{right:10px}
@@ -70,34 +70,7 @@
 .set-why p{margin:0;font-size:15px;line-height:1.55}
 .set-why p+p{color:var(--mute);font-size:14px}
 
-/* ---- onboarding sheet ---- */
-.set-ob{display:grid;gap:14px}
-.set-dots{display:flex;justify-content:center;gap:6px}
-.set-dots i{width:8px;height:8px;border-radius:999px;background:var(--line)}
-.set-dots i.done{background:var(--leaf,#5e9c6c);opacity:.5}
-.set-dots i.on{width:22px;background:var(--leaf,#5e9c6c)}
-.set-obhero{justify-self:center;width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:var(--leaf-soft,#e3efe2);color:var(--leaf,#5e9c6c)}
-.set-obhero svg{width:54px;height:54px}
-.set-oblead{margin:0;text-align:center;color:var(--mute);font-size:15px}
-.set-oblead b{color:var(--ink)}
-.set-obq{margin:0;font:600 17px Fredoka,Nunito,sans-serif}
-.set-obnav{display:flex;gap:10px;align-items:center}
-.set-obnav>.pri{flex:1}
-.set-obnav>.ghost{flex:none}
-.set-skip{background:none;color:var(--mute);font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:10px 8px}
-.set-ob>.set-skip{justify-self:center}
-.set-err{margin:0;color:var(--warn,#e0604f);font-size:14px;font-weight:700;min-height:0}
-.set-err:empty{display:none}
-.set-obcal{text-align:center}
-.set-obcal b{display:block;font:600 52px/1 Fredoka,Nunito,sans-serif;color:var(--leaf,#5e9c6c)}
-.set-obcal span{color:var(--mute);font-weight:700;font-size:14px}
-.set-obm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.set-obm>div{background:var(--card2,var(--card));border-radius:18px;padding:10px;text-align:center;display:grid;justify-items:center;gap:2px}
-.set-obm b{font:600 20px Fredoka,Nunito,sans-serif}
-.set-obm small{color:var(--mute);font-size:13px;font-weight:700}
-.set-obwhy{margin:0;display:flex;gap:10px;align-items:flex-start;background:var(--leaf-soft,#e3efe2);border-radius:var(--r-sm,14px);padding:10px 12px;font-size:14px}
-.set-obwhy span{flex:none;color:var(--leaf,#5e9c6c);margin-top:2px}
-.set-obwhy svg{width:18px;height:18px;display:block}
+.set-hab{margin-top:4px}
 
 @media(min-width:720px){
   .set-goals{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -107,6 +80,4 @@
 @media(prefers-reduced-motion:no-preference){
   .set-split i{transition:width .35s ease}
   .set-goal,.set-seg button{transition:background-color .2s,border-color .2s,box-shadow .2s}
-  .set-ob{animation:set-in .25s ease}
-  @keyframes set-in{from{opacity:0;transform:translateY(6px)}}
 }
